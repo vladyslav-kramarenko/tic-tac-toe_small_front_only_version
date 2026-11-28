@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { GameCell } from '../../../models/game.models';
 import { Observable } from 'rxjs';
 
@@ -7,17 +7,13 @@ import { Observable } from 'rxjs';
   templateUrl: './game-cell.component.html',
   styleUrls: ['./game-cell.component.scss']
 })
-export class GameCellComponent implements OnInit {
+export class GameCellComponent {
   @Input() cell!: GameCell;
   @Input() playerSymbol$!: Observable<string>;
-  @Output() playerMove: EventEmitter<GameCell> = new EventEmitter();
-
-  constructor() { }
-
-  ngOnInit(): void {
-  }
+  @Input() locked = false;
+  @Output() playerMove = new EventEmitter<GameCell>();
 
   onCellClickHandler(): void {
-    this.playerMove.emit(this.cell);
+    if (!this.locked && !this.cell.sign) this.playerMove.emit(this.cell);
   }
 }
