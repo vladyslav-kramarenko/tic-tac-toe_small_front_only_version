@@ -1,70 +1,62 @@
-# TicTacToe — play against the bot
+# Tic Tac Toe — lightweight browser game
 
-A browser-based Tic-Tac-Toe game built with **Angular 14, TypeScript and RxJS**.
-
-**Live site:** https://tic-tac-toe.kramarenko.info/  
+**Play:** https://tic-tac-toe.kramarenko.info/  
 **Portfolio:** https://kramarenko.info/
 
-This project began as part of the **EPAM Systems IT Marathon (2022)**. The hosted edition is the **frontend-only** variant: it does not require a backend or user accounts. Other repositories from the original project contain prototypes for Angular authentication, ASP.NET Core/Cognito and Java/AWS WebSockets; those services are **not part of this deployed build**. This README does not claim sole authorship of the original team project.
+This is a small, dependency-free website built with **HTML, CSS and JavaScript modules**. It keeps the classic game and three bot levels, without a frontend framework, backend, account system, cookies or APIs. This modernized edition grew out of an **EPAM IT Marathon-era educational project**; the original team and backend prototypes are not part of this deployed build.
 
-## Play
+## Features
 
-Choose **Play with robot** on the home page, select your symbol (X/O), choose a difficulty and select an empty cell.
+- **Easy:** random legal bot moves.
+- **Medium:** immediately wins or blocks, otherwise favors center/corners.
+- **Hard:** alpha-beta minimax. A human who moves first cannot force a win.
+- Strict turns: cells lock immediately while the bot thinks (500ms), and on win/draw. Restart or switching settings cancels a pending bot move.
+- Choose X or O (human always plays first), start a new round, view this-session wins/draws/losses.
+- Mobile-friendly responsive design, reduced-motion support, keyboard-operated game cells and live status messages.
+- Legacy routes `/game_room/start`, `/game_room/bot_confrontation` and `/terms_and_conditions` still work via SPA fallback.
+- Links back to `https://kramarenko.info/`.
 
-- **Easy:** random valid moves.
-- **Medium:** wins immediately when possible, otherwise blocks an immediate player win, then favors the center and corners.
-- **Hard:** alpha-beta minimax strategy. When the player starts, the bot cannot be forced to lose.
-- The player moves first. Further input is locked during the 500 ms bot response, while a round is complete, or when a cell is occupied.
-- Changing difficulty starts a fresh round. **Play again** restarts without changing the difficulty. Navigating away cancels a pending move.
-- The nine board cells are actual accessible buttons with keyboard focus and coordinate labels.
+## Run locally
 
-## Developer setup
-
-The project currently uses Angular **14** and was originally built with Node **16**. These versions are legacy and should be upgraded separately if active long-term maintenance is planned.
+Node.js 20 or later is sufficient. **No packages are needed for the game or for compilation.**
 
 ```bash
 npm ci
+npm test
+npm run build
 npm start
 ```
 
-Development app: http://localhost:4200/
+Local preview: http://127.0.0.1:4173/
 
-Build and test:
+`site/` contains everything the browser needs. `scripts/build-static.mjs` copies it into `dist/tic-tac-toe/`. `scripts/serve-static.mjs` is a tiny development-only server. The browser does not use this server in production.
 
-```bash
-npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
-npm run build
-```
+## Tests
 
-Tests run in Jasmine/Karma with Chrome Headless. They cover winning lines, draw detection, Easy/Medium/Hard bot choices, the no-loss property of Hard from legal human-first turns, board immutability, repeated taps, occupied-cell validation, cancelled timers and difficulty changes. GitHub Actions runs tests and a production build on each push to the **single default branch** `frontOnlyVersion`.
+`npm test` uses Node's built-in test runner, with no Jest/Karma dependencies. It checks all game rules, bot behavior, exhaustive Hard-mode human-first play trees, turn locking, restart, score and timer cancellation.
 
-## Deploy to Cloudflare Workers
+GitHub Actions additionally opens the served site in mobile Chromium and tests clicks, difficulty/symbol changes, old deep links and responsive layout.
 
-Keep **one branch only**: `frontOnlyVersion` (already the repository's default branch). There is no separate `dev`/release branch.
+The original Angular source still exists in Git history. Angular is not used by the deployed game.
 
-In Cloudflare Workers & Pages, import **vladyslav-kramarenko/tic-tac-toe_small_front_only_version**:
+## Cloudflare Workers deployment
+
+This repository intentionally has **one branch only**: `frontOnlyVersion`, which is also the default and production branch.
 
 | Setting | Value |
 | --- | --- |
-| Git branch | `frontOnlyVersion` |
+| Repository | `vladyslav-kramarenko/tic-tac-toe_small_front_only_version` |
+| Branch | `frontOnlyVersion` |
 | Worker name | `tic-tac-toe` |
-| Root path | `/` |
-| Build command | `npm ci && NODE_OPTIONS=--openssl-legacy-provider npm run build` |
+| Root directory | `/` |
+| Build command | `npm ci && npm run build` |
 | Deploy command | `npx wrangler deploy` |
-| Assets directory (from Wrangler) | `./dist/tic-tac-toe` |
+| Static assets | `./dist/tic-tac-toe` |
 
-The `wrangler.jsonc` file enables SPA fallback so Angular routes such as `/game_room/bot_confrontation` work after refresh. First verify the `workers.dev` hostname; only then attach `tic-tac-toe.kramarenko.info` as a custom domain. Do **not** delete a wildcard DNS record during this deployment; the new site can be migrated independently.
+If Cloudflare is still configured with the old build command `npm ci && NODE_OPTIONS=--openssl-legacy-provider npm run build`, it also works; the OpenSSL flag is no longer needed. You can simplify the build command when convenient.
 
-**Node compatibility:** Cloudflare Workers Builds defaults to Node 24. We verified this legacy Angular 14 build on Node 24 in CI using `NODE_OPTIONS=--openssl-legacy-provider`. The flag is included in the build command above. The deployed site is static; the flag is only needed during compilation. Angular should be upgraded separately for long-term maintenance.
+`wrangler.jsonc` retains the existing Worker identity and SPA fallback. Keep the production custom domain `tic-tac-toe.kramarenko.info`; a DNS change is not necessary for this migration.
 
-## Relevant source
+## Scope and attribution
 
-- `src/app/features/game/game-ai.ts` — deterministic strategy logic.
-- `src/app/features/game/game.service.ts` — turn lifecycle, UI state and timers.
-- `src/app/features/game/*.spec.ts` — automated strategy and state tests.
-- `src/app/features/game/components/bot-game/` — difficulty controls and game view.
-- `src/app/core/components/game-field/` — keyboard-accessible board.
-
-## Scope
-
-This is a small browser game, not a production multiplayer platform. There is no registration, ranking, realtime multiplayer, API, or payment feature in this frontend-only release.
+This browser edition is an adaptation of a team-era educational project, not a running multiplayer platform. It requires no Java, .NET, Cognito, Redis or DynamoDB services. Historical code remains available in Git history.

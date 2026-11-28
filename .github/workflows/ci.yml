@@ -1,4 +1,4 @@
-name: Build and test TicTacToe
+name: Verify and build TicTacToe
 
 on:
   push:
@@ -9,41 +9,53 @@ permissions:
   contents: read
 
 jobs:
-  angular:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '16.20.2'
-          cache: npm
-      - name: Install dependencies from lockfile
-        run: npm ci
-      - name: Run unit tests in headless Chromium
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
-        run: npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
-      - name: Build production site
-        run: npm run build
-      - name: Verify Cloudflare deployment output
-        run: |
-          test -s dist/tic-tac-toe/index.html
-          node -e "const f=require('fs').readFileSync('wrangler.jsonc','utf8'); const c=JSON.parse(f); if(c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
-
-  cloudflare-compat:
-    name: Cloudflare Node 24 build compatibility
+  static:
+    name: Unit tests and production build
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
-      - name: Install with Cloudflare build runtime
+      - name: Verify dependency-free installation
         run: npm ci
-      - name: Build Angular 14 using legacy OpenSSL provider
-        env:
-          NODE_OPTIONS: --openssl-legacy-provider
+      - name: Check JavaScript syntax
+        run: |
+          node --check site/engine.mjs
+          node --check site/controller.mjs
+          node --check site/app.mjs
+      - name: Run game rules and state tests
+        run: npm test
+      - name: Create production assets
         run: npm run build
-      - name: Verify deployment directory
-        run: test -s dist/tic-tac-toe/index.html
+      - name: Verify Cloudflare Worker configuration
+        run: |
+          test -s dist/tic-tac-toe/index.html
+          test -s dist/tic-tac-toe/app.css
+          test -s dist/tic-tac-toe/engine.mjs
+          grep -q 'https://kramarenko.info/' dist/tic-tac-toe/index.html
+          node -e "const c=require('./wrangler.jsonc');if(c.name!=='tic-tac-toe'||c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
+
+  browser:
+    name: Mobile browser game and legacy URL smoke test
+    runs-on: ubuntu-22.04
+    needs: static
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated browser client
+        run: npm install --prefix /tmp/e2e --no-save --no-package-lock playwright@1.56.1
+      - name: Build and run mobile Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          STATIC_ROOT=dist/tic-tac-toe PORT=4173 node scripts/serve-static.mjs &
+          server_pid="$!"
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:4173/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          NODE_PATH=/tmp/e2e/node_modules node tests/browser.cjs
