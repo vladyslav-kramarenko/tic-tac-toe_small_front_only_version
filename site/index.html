@@ -11,9 +11,9 @@
   <meta property="og:title" content="Tic Tac Toe — Your move">
   <meta property="og:description" content="Classic Tic Tac Toe. Three levels. One clever opponent.">
   <meta property="og:url" content="https://tic-tac-toe.kramarenko.info/">
-  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/app.css?v=mobile-1">
   <title>Tic Tac Toe — Your move</title>
-  <script type="module" src="/app.mjs"></script>
+  <script type="module" src="/app.mjs?v=mobile-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -68,9 +68,9 @@
           <div class="score-panel">
             <div class="score-header"><span>YOUR SCORE</span><span class="score-caption">This session</span></div>
             <div class="score-grid">
-              <div><strong id="score-wins">0</strong><span>Wins</span></div>
-              <div><strong id="score-draws">0</strong><span>Draws</span></div>
-              <div><strong id="score-losses">0</strong><span>Losses</span></div>
+              <div><strong id="score-wins" data-score="wins">0</strong><span>Wins</span></div>
+              <div><strong id="score-draws" data-score="draws">0</strong><span>Draws</span></div>
+              <div><strong id="score-losses" data-score="losses">0</strong><span>Losses</span></div>
             </div>
           </div>
         </aside>
@@ -79,6 +79,18 @@
           <div class="arena-heading">
             <div class="section-label"><span>02</span> PLAY THE BOARD</div>
             <div class="round-badge">YOU <span id="player-symbol">×</span> <span class="badge-separator">/</span> BOT <span id="bot-symbol">○</span></div>
+          </div>
+          <!-- On phones the controls belong beside the board, not above a long settings panel. -->
+          <div class="mobile-controls" aria-label="Game settings">
+            <div class="mobile-marks" role="group" aria-label="Choose your mark">
+              <button type="button" data-mark="X" aria-label="Play as X" aria-pressed="true">×</button>
+              <button type="button" data-mark="O" aria-label="Play as O" aria-pressed="false">○</button>
+            </div>
+            <div class="mobile-difficulties" role="group" aria-label="Bot difficulty">
+              <button type="button" data-difficulty="easy" aria-pressed="false">Easy</button>
+              <button type="button" data-difficulty="medium" aria-pressed="true">Medium</button>
+              <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
+            </div>
           </div>
           <div class="game-status-wrap">
             <div class="turn-light" id="turn-light"></div>
@@ -99,6 +111,11 @@
             </div>
           </div>
           <div class="arena-footer">
+            <div class="mobile-score" aria-label="Score this session">
+              <span class="mobile-score-item"><strong data-score="wins">0</strong><span>Wins</span></span>
+              <span class="mobile-score-item"><strong data-score="draws">0</strong><span>Draws</span></span>
+              <span class="mobile-score-item"><strong data-score="losses">0</strong><span>Losses</span></span>
+            </div>
             <span class="arena-footnote"><span class="key-icon">↵</span> Tap or use your keyboard</span>
             <button id="reset-button" class="reset-button" type="button">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-7M3 4v5h5"/></svg>
