@@ -28,7 +28,7 @@ export class StartPageComponent {
   }
 
   onPlayWithRobot(): void {
-    this.gameService.clearField();
+    this.gameService.playAgain();
   }
 
   private initGameField(): void {
