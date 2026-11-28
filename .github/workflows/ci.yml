@@ -29,3 +29,21 @@ jobs:
         run: |
           test -s dist/tic-tac-toe/index.html
           node -e "const f=require('fs').readFileSync('wrangler.jsonc','utf8'); const c=JSON.parse(f); if(c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
+
+  cloudflare-compat:
+    name: Cloudflare Node 24 build compatibility
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install with Cloudflare build runtime
+        run: npm ci
+      - name: Build Angular 14 using legacy OpenSSL provider
+        env:
+          NODE_OPTIONS: --openssl-legacy-provider
+        run: npm run build
+      - name: Verify deployment directory
+        run: test -s dist/tic-tac-toe/index.html
