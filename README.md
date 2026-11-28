@@ -12,7 +12,9 @@ This is a small, dependency-free website built with **HTML, CSS and JavaScript m
 - **Hard:** alpha-beta minimax. A human who moves first cannot force a win.
 - Strict turns: cells lock immediately while the bot thinks (500ms), and on win/draw. Restart or switching settings cancels a pending bot move.
 - Choose X or O (human always plays first), start a new round, view this-session wins/draws/losses.
-- Mobile-friendly responsive design, reduced-motion support, keyboard-operated game cells and live status messages.
+- Mobile-first game view, reduced-motion support, keyboard-operated game cells and live status messages.
+- Five complete interface languages (English, Russian, Ukrainian, French, German) including results and screen-reader labels.
+- System/Light/Dark theme modes, reacting to OS appearance changes and remembering preferences locally. Changing appearance or language never restarts a round.
 - Legacy routes `/game_room/start`, `/game_room/bot_confrontation` and `/terms_and_conditions` still work via SPA fallback.
 - Links back to `https://kramarenko.info/`.
 
@@ -38,6 +40,8 @@ Local preview: http://127.0.0.1:4173/
 GitHub Actions additionally opens the served site in mobile Chromium and tests clicks, difficulty/symbol changes, old deep links and responsive layout.
 
 The original Angular source still exists in Git history. Angular is not used by the deployed game.
+
+Localization dictionaries live in `site/i18n.mjs`; color-scheme bootstrapping lives in `site/preferences-init.js`. Changes to their static UI, translations, or themes are verified in mobile Chromium on both local and live Cloudflare domains.
 
 ## Cloudflare Workers deployment
 

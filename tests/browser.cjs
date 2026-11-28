@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 (async () => {
   const base = process.env.SITE || 'http://127.0.0.1:4173';
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.stack || String(error)));
 
@@ -26,11 +26,49 @@ const assert = require('node:assert/strict');
       'Board not fully visible without scrolling: ' + JSON.stringify(initialBoard));
     assert.equal(await page.evaluate(() => scrollY), 0);
 
+    // The header remains compact, even with two native selection controls.
+    assert.equal(await page.locator('#language-select').count(), 1);
+    assert.equal(await page.locator('#theme-select').count(), 1);
+    assert.ok((await page.locator('.site-header').boundingBox()).height <= 61);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+
+    await page.locator('#theme-select').selectOption('light');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+    const lightColor = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    await page.locator('#theme-select').selectOption('dark');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    const darkColor = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+    assert.notEqual(darkColor, lightColor, 'Dark and light backgrounds must differ');
+
+    await page.locator('#language-select').selectOption('ru');
+    assert.equal(await page.locator('#arena-title').innerText(), 'Ваш ход');
+    assert.equal(await page.locator('.mobile-difficulties [data-difficulty="hard"]').innerText(), 'Сложно');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'ru');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.locator('#language-select').inputValue(), 'ru');
+    assert.equal(await page.locator('#theme-select').inputValue(), 'dark');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    assert.equal(await page.locator('#arena-title').innerText(), 'Ваш ход');
+    await page.locator('#language-select').selectOption('en');
+    await page.locator('#theme-select').selectOption('system');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await page.locator('#theme-select').selectOption('light');
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+
     // The bot delay must lock ALL empty squares synchronously.
     await page.locator('[data-cell="0"]').click();
     assert.equal(await page.locator('[data-cell="0"]').getAttribute('data-value'), 'human');
     assert.equal(await page.locator('[data-cell="1"]').isDisabled(), true);
     assert.match(await page.locator('#arena-title').innerText(), /Bot is thinking/);
+    await page.locator('#language-select').selectOption('fr');
+    assert.match(await page.locator('#arena-title').innerText(), /réfléchit/);
+    assert.equal(await page.locator('[data-value="human"]').count(), 1);
+    assert.equal(await page.locator('[data-value="bot"]').count(), 0);
+    await page.locator('#language-select').selectOption('en');
     await page.waitForTimeout(620);
     assert.equal(await page.locator('[data-value="bot"]').count(), 1);
     assert.equal(await page.locator('[data-value="human"]').count(), 1);
@@ -65,6 +103,9 @@ const assert = require('node:assert/strict');
     assert.ok(smallOverflow <= 1, 'Small-phone overflow: ' + smallOverflow);
 
     // Preserve the existing desktop controls/layout.
+    await page.setViewportSize({ width: 320, height: 700 });
+    const narrowOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(narrowOverflow <= 1, 'Header or locale controls overflow a narrow phone: ' + narrowOverflow);
     await page.setViewportSize({ width: 1280, height: 850 });
     assert.equal(await page.locator('.mobile-controls').isVisible(), false);
     assert.equal(await page.locator('.control-panel').isVisible(), true);
@@ -81,16 +122,26 @@ const assert = require('node:assert/strict');
     response = await page.goto(base + '/terms_and_conditions', { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200);
     assert.equal(await page.locator('#about-screen').isVisible(), true);
+    await page.locator('#language-select').selectOption('de');
+    assert.match(await page.locator('#about-screen h1').innerText(), /ganz einfach/);
+    assert.match(await page.title(), /Datenschutz/);
+    await page.goto(base + '/game_room/bot_confrontation', { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('#language-select').inputValue(), 'de');
+    assert.match(await page.locator('#arena-title').innerText(), /Du bist dran/);
 
     response = await page.goto(base + '/unlisted-route', { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200); // SPA fallback returns HTML; UI shows not found.
     assert.equal(await page.locator('#not-found-screen').isVisible(), true);
+    assert.match(await page.locator('#not-found-screen h1').innerText(), /Falsches Feld/);
+    await page.locator('#language-select').selectOption('uk');
+    assert.match(await page.locator('#not-found-screen h1').innerText(), /Не та клітинка/);
+    await page.locator('#language-select').selectOption('en');
     const iconResponse = await page.request.get(base + '/favicon.svg');
     const sitemapResponse = await page.request.get(base + '/sitemap.xml');
     assert.equal(iconResponse.status(), 200);
     assert.equal(sitemapResponse.status(), 200);
     assert.deepEqual(errors, []);
-    console.log('PASS: game-first fold 390x844 and 360x640, desktop, turns, hard bot, controls, deep links.');
+    console.log('PASS: 5 languages, three themes, system updates, game state preservation, mobile fold, desktop and deep links.');
   } finally {
     await browser.close();
   }

@@ -11,85 +11,106 @@
   <meta property="og:title" content="Tic Tac Toe — Your move">
   <meta property="og:description" content="Classic Tic Tac Toe. Three levels. One clever opponent.">
   <meta property="og:url" content="https://tic-tac-toe.kramarenko.info/">
-  <link rel="stylesheet" href="/app.css?v=mobile-1">
+  <script src="/preferences-init.js?v=i18n-theme-1"></script>
+  <link rel="stylesheet" href="/app.css?v=i18n-theme-1">
   <title>Tic Tac Toe — Your move</title>
-  <script type="module" src="/app.mjs?v=mobile-1"></script>
+  <script type="module" src="/app.mjs?v=i18n-theme-1"></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="wordmark" href="/" aria-label="Tic Tac Toe home">
+    <a class="wordmark" href="/" aria-label="Tic Tac Toe home" data-i18n-aria="homeLabel">
       <span class="brand-mark" aria-hidden="true"><span>×</span><span>○</span><span>×</span><span>○</span></span>
       <span class="brand-name">tic<span class="dot">·</span>tac<span class="dot">·</span>toe</span>
     </a>
+    <div class="header-actions">
+      <label class="header-switch language-switch">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-3 3-4.5 6-4.5 9s1.5 6 4.5 9M12 3c3 3 4.5 6 4.5 9s-1.5 6-4.5 9"/></svg>
+        <select id="language-select" aria-label="Language" data-i18n-aria="languageLabel">
+          <option value="en">EN</option>
+          <option value="ru">RU</option>
+          <option value="uk">UK</option>
+          <option value="fr">FR</option>
+          <option value="de">DE</option>
+        </select>
+      </label>
+      <label class="header-switch theme-switch">
+        <span id="theme-icon" class="theme-icon" aria-hidden="true">◐</span>
+        <select id="theme-select" aria-label="Appearance" data-i18n-aria="themeLabel">
+          <option value="system" data-i18n="themeSystem">System</option>
+          <option value="light" data-i18n="themeLight">Light</option>
+          <option value="dark" data-i18n="themeDark">Dark</option>
+        </select>
+      </label>
     <a class="portfolio-link" href="https://kramarenko.info/" target="_blank" rel="noopener noreferrer">
       <span>Vladyslav Kramarenko</span>
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
     </a>
+    </div>
   </header>
 
   <main id="game-screen">
     <div class="page-shell">
       <section class="intro" aria-labelledby="page-title">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> THE CLASSIC, REIMAGINED</div>
-        <h1 id="page-title">Your move.<br><em>Make it count.</em></h1>
-        <p class="intro-copy">Nine squares. Three in a row. Think you can outplay the bot?</p>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="eyebrow">THE CLASSIC, REIMAGINED</span></div>
+        <h1 id="page-title"><span data-i18n="hero1">Your move.</span><br><em data-i18n="hero2">Make it count.</em></h1>
+        <p class="intro-copy" data-i18n="heroCopy">Nine squares. Three in a row. Think you can outplay the bot?</p>
       </section>
 
-      <section class="play-layout" aria-label="Tic Tac Toe game">
+      <section class="play-layout" aria-label="Tic Tac Toe game" data-i18n-aria="gameAria">
         <aside class="control-panel">
-          <div class="section-label"><span>01</span> SET YOUR GAME</div>
+          <div class="section-label"><span>01</span> <span data-i18n="gameSettings">SET YOUR GAME</span></div>
 
           <fieldset class="settings-group">
-            <legend>Choose your mark</legend>
+            <legend data-i18n="chooseMark">Choose your mark</legend>
             <div class="mark-options">
               <label class="mark-choice">
                 <input type="radio" name="mark" value="X" checked>
-                <span class="mark-face mark-x">×</span><span class="mark-name">Cross</span>
+                <span class="mark-face mark-x">×</span><span class="mark-name" data-i18n="cross">Cross</span>
               </label>
               <label class="mark-choice">
                 <input type="radio" name="mark" value="O">
-                <span class="mark-face mark-o">○</span><span class="mark-name">Circle</span>
+                <span class="mark-face mark-o">○</span><span class="mark-name" data-i18n="circle">Circle</span>
               </label>
             </div>
-            <p class="setting-note">You always play first.</p>
+            <p class="setting-note" data-i18n="playFirst">You always play first.</p>
           </fieldset>
 
           <fieldset class="settings-group difficulty-group">
-            <legend>Bot difficulty</legend>
+            <legend data-i18n="difficulty">Bot difficulty</legend>
             <div class="difficulty-options" aria-label="Bot difficulty">
-              <button type="button" data-difficulty="easy" aria-pressed="false">Easy</button>
-              <button type="button" data-difficulty="medium" aria-pressed="true">Medium</button>
-              <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
+              <button type="button" data-difficulty="easy" aria-pressed="false" data-i18n="easy">Easy</button>
+              <button type="button" data-difficulty="medium" aria-pressed="true" data-i18n="medium">Medium</button>
+              <button type="button" data-difficulty="hard" aria-pressed="false" data-i18n="hard">Hard</button>
             </div>
-            <p class="setting-note" id="difficulty-description">A clever opponent that sees the obvious moves.</p>
-            <p class="reset-note">Changing a setting starts a new round.</p>
+            <p class="setting-note" id="difficulty-description" data-i18n="mediumHint">A clever opponent that sees the obvious moves.</p>
+            <p class="reset-note" data-i18n="changingResets">Changing a setting starts a new round.</p>
           </fieldset>
 
           <div class="score-panel">
-            <div class="score-header"><span>YOUR SCORE</span><span class="score-caption">This session</span></div>
+            <div class="score-header"><span data-i18n="yourScore">YOUR SCORE</span><span class="score-caption" data-i18n="thisSession">This session</span></div>
             <div class="score-grid">
-              <div><strong id="score-wins" data-score="wins">0</strong><span>Wins</span></div>
-              <div><strong id="score-draws" data-score="draws">0</strong><span>Draws</span></div>
-              <div><strong id="score-losses" data-score="losses">0</strong><span>Losses</span></div>
+              <div><strong id="score-wins" data-score="wins">0</strong><span data-i18n="wins">Wins</span></div>
+              <div><strong id="score-draws" data-score="draws">0</strong><span data-i18n="draws">Draws</span></div>
+              <div><strong id="score-losses" data-score="losses">0</strong><span data-i18n="losses">Losses</span></div>
             </div>
           </div>
         </aside>
 
         <section class="arena" aria-labelledby="arena-title">
           <div class="arena-heading">
-            <div class="section-label"><span>02</span> PLAY THE BOARD</div>
-            <div class="round-badge">YOU <span id="player-symbol">×</span> <span class="badge-separator">/</span> BOT <span id="bot-symbol">○</span></div>
+            <div class="section-label"><span>02</span> <span data-i18n="playBoard">PLAY THE BOARD</span></div>
+            <div class="round-badge"><span data-i18n="you">YOU</span> <span id="player-symbol">×</span> <span class="badge-separator">/</span> <span data-i18n="bot">BOT</span> <span id="bot-symbol">○</span></div>
           </div>
           <!-- On phones the controls belong beside the board, not above a long settings panel. -->
-          <div class="mobile-controls" aria-label="Game settings">
-            <div class="mobile-marks" role="group" aria-label="Choose your mark">
-              <button type="button" data-mark="X" aria-label="Play as X" aria-pressed="true">×</button>
-              <button type="button" data-mark="O" aria-label="Play as O" aria-pressed="false">○</button>
+          <div class="mobile-controls" aria-label="Game settings" data-i18n-aria="mobileSettings">
+            <div class="mobile-marks" role="group" aria-label="Choose your mark" data-i18n-aria="chooseMark">
+              <button type="button" data-mark="X" aria-label="Play as X" data-i18n-aria="chooseX" aria-pressed="true">×</button>
+              <button type="button" data-mark="O" aria-label="Play as O" data-i18n-aria="chooseO" aria-pressed="false">○</button>
             </div>
-            <div class="mobile-difficulties" role="group" aria-label="Bot difficulty">
-              <button type="button" data-difficulty="easy" aria-pressed="false">Easy</button>
-              <button type="button" data-difficulty="medium" aria-pressed="true">Medium</button>
-              <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
+            <div class="mobile-difficulties" role="group" aria-label="Bot difficulty" data-i18n-aria="difficulty">
+              <button type="button" data-difficulty="easy" aria-pressed="false" data-i18n="easy">Easy</button>
+              <button type="button" data-difficulty="medium" aria-pressed="true" data-i18n="medium">Medium</button>
+              <button type="button" data-difficulty="hard" aria-pressed="false" data-i18n="hard">Hard</button>
             </div>
           </div>
           <div class="game-status-wrap">
@@ -98,7 +119,7 @@
             <p id="turn-description">Choose an empty square to begin.</p>
           </div>
           <div class="board-wrap">
-            <div class="board" id="board" role="group" aria-label="Tic Tac Toe board">
+            <div class="board" id="board" role="group" aria-label="Tic Tac Toe board" data-i18n-aria="boardAria">
               <button type="button" data-cell="0" aria-label="Row 1, column 1, empty"><span aria-hidden="true"></span></button>
               <button type="button" data-cell="1" aria-label="Row 1, column 2, empty"><span aria-hidden="true"></span></button>
               <button type="button" data-cell="2" aria-label="Row 1, column 3, empty"><span aria-hidden="true"></span></button>
@@ -111,54 +132,54 @@
             </div>
           </div>
           <div class="arena-footer">
-            <div class="mobile-score" aria-label="Score this session">
-              <span class="mobile-score-item"><strong data-score="wins">0</strong><span>Wins</span></span>
-              <span class="mobile-score-item"><strong data-score="draws">0</strong><span>Draws</span></span>
-              <span class="mobile-score-item"><strong data-score="losses">0</strong><span>Losses</span></span>
+            <div class="mobile-score" aria-label="Score this session" data-i18n-aria="scoreAria">
+              <span class="mobile-score-item"><strong data-score="wins">0</strong><span data-i18n="wins">Wins</span></span>
+              <span class="mobile-score-item"><strong data-score="draws">0</strong><span data-i18n="draws">Draws</span></span>
+              <span class="mobile-score-item"><strong data-score="losses">0</strong><span data-i18n="losses">Losses</span></span>
             </div>
-            <span class="arena-footnote"><span class="key-icon">↵</span> Tap or use your keyboard</span>
+            <span class="arena-footnote"><span class="key-icon">↵</span> <span data-i18n="keyHint">Tap or use your keyboard</span></span>
             <button id="reset-button" class="reset-button" type="button">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-7M3 4v5h5"/></svg>
-              New round
+              <span data-i18n="newRound">New round</span>
             </button>
           </div>
         </section>
       </section>
 
       <section class="how-to" aria-labelledby="how-to-title">
-        <div class="section-label"><span>03</span> THE RULES</div>
-        <h2 id="how-to-title">Simple rules. Endless rematches.</h2>
+        <div class="section-label"><span>03</span> <span data-i18n="rulesSection">THE RULES</span></div>
+        <h2 id="how-to-title" data-i18n="rulesTitle">Simple rules. Endless rematches.</h2>
         <div class="rule-grid">
-          <div class="rule"><span class="rule-number">01</span><h3>Take turns</h3><p>Choose an empty square. The bot replies after your move.</p></div>
-          <div class="rule"><span class="rule-number">02</span><h3>Line up three</h3><p>Make a horizontal, vertical or diagonal line before the bot does.</p></div>
-          <div class="rule"><span class="rule-number">03</span><h3>Try Hard mode</h3><p>The toughest bot plans ahead. A draw is a victory of its own.</p></div>
+          <div class="rule"><span class="rule-number">01</span><h3 data-i18n="rule1Title">Take turns</h3><p data-i18n="rule1Copy">Choose an empty square. The bot replies after your move.</p></div>
+          <div class="rule"><span class="rule-number">02</span><h3 data-i18n="rule2Title">Line up three</h3><p data-i18n="rule2Copy">Make a horizontal, vertical or diagonal line before the bot does.</p></div>
+          <div class="rule"><span class="rule-number">03</span><h3 data-i18n="rule3Title">Try Hard mode</h3><p data-i18n="rule3Copy">The toughest bot plans ahead. A draw is a victory of its own.</p></div>
         </div>
       </section>
     </div>
   </main>
 
   <main id="about-screen" class="page-shell standalone" hidden>
-    <div class="eyebrow">ABOUT THIS PROJECT</div>
-    <h1>Tic Tac Toe, kept simple.</h1>
-    <p>A free, browser-based game. No account, ads, analytics, backend or third-party game services are required to play.</p>
-    <p>Moves and scores stay in your browser while this page is open. We do not collect player names or store game results on a server.</p>
-    <p>This edition rebuilds an earlier EPAM IT Marathon-era exercise with lightweight web technologies.</p>
-    <a href="/" class="back-link">← Back to the game</a>
+    <div class="eyebrow" data-i18n="aboutEyebrow">ABOUT THIS PROJECT</div>
+    <h1 data-i18n="aboutTitle">Tic Tac Toe, kept simple.</h1>
+    <p data-i18n="about1">A free, browser-based game. No account, ads, analytics, backend or third-party game services are required to play.</p>
+    <p data-i18n="about2">Moves and scores stay in your browser while this page is open. We do not collect player names or store game results on a server.</p>
+    <p data-i18n="about3">This edition rebuilds an earlier EPAM IT Marathon-era exercise with lightweight web technologies.</p>
+    <a href="/" class="back-link" data-i18n="backGame">← Back to the game</a>
   </main>
 
   <main id="not-found-screen" class="page-shell standalone" hidden>
-    <div class="eyebrow">404 / PAGE NOT FOUND</div>
-    <h1>Wrong square.</h1>
-    <p>We couldn't find that page, but the game is only one click away.</p>
-    <a href="/" class="back-link">← Play Tic Tac Toe</a>
+    <div class="eyebrow" data-i18n="notFoundEyebrow">404 / PAGE NOT FOUND</div>
+    <h1 data-i18n="notFoundTitle">Wrong square.</h1>
+    <p data-i18n="notFoundText">We couldn't find that page, but the game is only one click away.</p>
+    <a href="/" class="back-link" data-i18n="backPlay">← Play Tic Tac Toe</a>
   </main>
 
   <footer class="site-footer">
-    <span>Built to be simple. Made for one more round.</span>
+    <span data-i18n="footerTagline">Built to be simple. Made for one more round.</span>
     <div class="footer-links">
-      <a href="/terms_and_conditions">About &amp; privacy</a>
-      <a href="https://github.com/vladyslav-kramarenko/tic-tac-toe_small_front_only_version" target="_blank" rel="noopener noreferrer">Source code</a>
-      <a href="https://kramarenko.info/" target="_blank" rel="noopener noreferrer">Portfolio ↗</a>
+      <a href="/terms_and_conditions" data-i18n="footerAbout">About &amp; privacy</a>
+      <a href="https://github.com/vladyslav-kramarenko/tic-tac-toe_small_front_only_version" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">Source code</a>
+      <a href="https://kramarenko.info/" target="_blank" rel="noopener noreferrer" data-i18n="footerPortfolio">Portfolio ↗</a>
     </div>
     <span class="footer-copyright">© <span id="footer-year">2026</span> Vladyslav Kramarenko</span>
   </footer>
