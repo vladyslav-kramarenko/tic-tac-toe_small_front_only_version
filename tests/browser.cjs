@@ -53,9 +53,9 @@ const assert = require('node:assert/strict');
     await page.locator('#theme-select').selectOption('system');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     await page.emulateMedia({ colorScheme: 'light' });
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
     await page.emulateMedia({ colorScheme: 'dark' });
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await page.locator('#theme-select').selectOption('light');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
 
