@@ -1,9 +1,0 @@
-<div class="game-table__wrapper" role="group" aria-label="Tic Tac Toe board">
-  <span *ngFor="let cell of gameField$ | async">
-    <app-game-cell class="cell" [cell]="cell" [locked]="locked"
-      [playerSymbol$]="playerSymbol$!" (playerMove)="onCellHandler($event)">
-    </app-game-cell>
-  </span>
-  <img class="win-line" src="../../../../assets/img/win-line.svg" [ngClass]="horizontalLine$ | async" alt="">
-  <img class="win-line" src="../../../../assets/img/win-diagonal.svg" [ngClass]="diagonalLine$ | async" alt="">
-</div>

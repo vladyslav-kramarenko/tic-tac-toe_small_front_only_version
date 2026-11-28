@@ -1,6 +1,0 @@
-<button type="button" class="cell__wrapper"
-  [disabled]="locked || !!cell.sign" (click)="onCellClickHandler()"
-  [attr.aria-label]="cellLabel">
-  <img *ngIf="cell.sign" [attr.src]="cell.sign | setCellIcon: (playerSymbol$ | async)!"
-    alt="" class="cell">
-</button>
