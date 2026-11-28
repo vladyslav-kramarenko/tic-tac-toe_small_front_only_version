@@ -49,13 +49,13 @@ In Cloudflare Workers & Pages, import **vladyslav-kramarenko/tic-tac-toe_small_f
 | Git branch | `frontOnlyVersion` |
 | Worker name | `tic-tac-toe` |
 | Root path | `/` |
-| Build command | `npm ci && npm run build` |
+| Build command | `npm ci && NODE_OPTIONS=--openssl-legacy-provider npm run build` |
 | Deploy command | `npx wrangler deploy` |
 | Assets directory (from Wrangler) | `./dist/tic-tac-toe` |
 
 The `wrangler.jsonc` file enables SPA fallback so Angular routes such as `/game_room/bot_confrontation` work after refresh. First verify the `workers.dev` hostname; only then attach `tic-tac-toe.kramarenko.info` as a custom domain. Do **not** delete a wildcard DNS record during this deployment; the new site can be migrated independently.
 
-**Note:** Cloudflare's current Node runtime may differ from Angular 14's supported Node range. If the Cloudflare build fails with a Node/toolchain incompatibility, configure the build environment accordingly or upgrade Angular in a separate reviewed change. Never deploy an unverified build.
+**Node compatibility:** Cloudflare Workers Builds defaults to Node 24. We verified this legacy Angular 14 build on Node 24 in CI using `NODE_OPTIONS=--openssl-legacy-provider`. The flag is included in the build command above. The deployed site is static; the flag is only needed during compilation. Angular should be upgraded separately for long-term maintenance.
 
 ## Relevant source
 
