@@ -36,10 +36,57 @@ jobs:
           grep -q 'https://kramarenko.info/' dist/tic-tac-toe/index.html
           node -e "const c=JSON.parse(require('node:fs').readFileSync('wrangler.jsonc','utf8'));if(c.name!=='tic-tac-toe'||c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
 
+
+  live:
+    name: Public custom domain and SEO smoke test
+    runs-on: ubuntu-22.04
+    needs: static
+    steps:
+      - name: Wait for Cloudflare static release and check URLs
+        shell: bash
+        env:
+          SITE: https://tic-tac-toe.kramarenko.info
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 36); do
+            if curl -fsSL --connect-timeout 8 --max-time 20 "$SITE/app.mjs?release=$attempt" | grep -q 'new GameController'; then
+              ready=1
+              break
+            fi
+            echo "Cloudflare has not yet published the standalone build ($attempt/36)"
+            sleep 5
+          done
+          test "$ready" -eq 1 || { echo 'New game script is missing on the custom domain'; exit 1; }
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          for entry in "index:/" "game:/game_room/bot_confrontation" "oldstart:/game_room/start" "about:/terms_and_conditions" "style:/app.css" "engine:/engine.mjs" "robots:/robots.txt" "sitemap:/sitemap.xml" "icon:/favicon.svg"; do
+            name="${entry%%:*}"
+            route="${entry#*:}"
+            curl --fail --silent --show-error --location --max-time 30 \
+              --dump-header "$tmp/$name.headers" --output "$tmp/$name" "$SITE$route"
+            echo "$route => $(head -1 "$tmp/$name.headers" | tr -d '\r')"
+          done
+          grep -q 'Your move.' "$tmp/index"
+          grep -q 'rel="canonical" href="https://tic-tac-toe.kramarenko.info/"' "$tmp/index"
+          grep -q 'Your move.' "$tmp/game"
+          grep -q 'Your move.' "$tmp/oldstart"
+          grep -q 'id="about-screen"' "$tmp/about"
+          grep -q 'chooseBotMove' "$tmp/engine"
+          grep -q 'https://tic-tac-toe.kramarenko.info/' "$tmp/sitemap"
+          grep -q 'kramarenko.info/sitemap.xml' "$tmp/robots"
+          if grep -Eqi '(x-robots-tag:.*noindex|<meta[^>]*name="robots"[^>]*noindex)' "$tmp/index" "$tmp/index.headers"; then
+            echo 'ERROR: Live domain has noindex'; exit 1
+          fi
+          http="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 http://tic-tac-toe.kramarenko.info/)"
+          echo "HTTP redirect: $http"
+          [[ "$http" =~ ^(301|302|307|308)\ https:// ]] || { echo 'HTTP not redirected to HTTPS'; exit 1; }
+          echo 'PASS: Cloudflare live domain is serving the lightweight TicTacToe release.'
+
   browser:
     name: Mobile browser game and legacy URL smoke test
     runs-on: ubuntu-22.04
-    needs: static
+    needs: [static, live]
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
     steps:
@@ -59,3 +106,4 @@ jobs:
             sleep 1
           done
           NODE_PATH=/tmp/e2e/node_modules node tests/browser.cjs
+          SITE=https://tic-tac-toe.kramarenko.info NODE_PATH=/tmp/e2e/node_modules node tests/browser.cjs
