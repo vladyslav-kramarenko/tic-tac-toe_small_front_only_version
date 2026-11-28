@@ -29,6 +29,7 @@ function mountGame() {
   const tiles = [...document.querySelectorAll('[data-cell]')];
   const levels = [...document.querySelectorAll('[data-difficulty]')];
   const marks = [...document.querySelectorAll('input[name="mark"]')];
+  const quickMarks = [...document.querySelectorAll('button[data-mark]')];
   const status = document.querySelector('#arena-title');
   const description = document.querySelector('#turn-description');
   const turnLight = document.querySelector('#turn-light');
@@ -53,6 +54,9 @@ function mountGame() {
     mark.addEventListener('change', () => {
       if (mark.checked) controller.setMark(mark.value);
     });
+  }
+  for (const mark of quickMarks) {
+    mark.addEventListener('click', () => controller.setMark(mark.dataset.mark));
   }
   document.querySelector('#reset-button').addEventListener('click', () => controller.reset());
   window.addEventListener('pagehide', () => controller.dispose());
@@ -83,10 +87,15 @@ function mountGame() {
       level.setAttribute('aria-pressed', String(level.dataset.difficulty === state.difficulty));
     }
     for (const mark of marks) mark.checked = mark.value === state.mark;
+    for (const mark of quickMarks) {
+      mark.setAttribute('aria-pressed', String(mark.dataset.mark === state.mark));
+    }
     difficultyDescription.textContent = difficultyCopy[state.difficulty];
-    document.querySelector('#score-wins').textContent = String(state.score.wins);
-    document.querySelector('#score-draws').textContent = String(state.score.draws);
-    document.querySelector('#score-losses').textContent = String(state.score.losses);
+    for (const key of ['wins', 'draws', 'losses']) {
+      for (const score of document.querySelectorAll('[data-score="' + key + '"]')) {
+        score.textContent = String(state.score[key]);
+      }
+    }
 
     const waiting = state.phase === 'bot';
     const finished = state.phase === 'finished';
