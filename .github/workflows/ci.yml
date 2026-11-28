@@ -1,0 +1,31 @@
+name: Build and test TicTacToe
+
+on:
+  push:
+    branches: [frontOnlyVersion]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  angular:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16.20.2'
+          cache: npm
+      - name: Install dependencies from lockfile
+        run: npm ci
+      - name: Run unit tests in headless Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox
+      - name: Build production site
+        run: npm run build
+      - name: Verify Cloudflare deployment output
+        run: |
+          test -s dist/tic-tac-toe/index.html
+          node -e "const f=require('fs').readFileSync('wrangler.jsonc','utf8'); const c=JSON.parse(f); if(c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
