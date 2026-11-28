@@ -34,7 +34,7 @@ jobs:
           test -s dist/tic-tac-toe/app.css
           test -s dist/tic-tac-toe/engine.mjs
           grep -q 'https://kramarenko.info/' dist/tic-tac-toe/index.html
-          node -e "const c=require('./wrangler.jsonc');if(c.name!=='tic-tac-toe'||c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
+          node -e "const c=JSON.parse(require('node:fs').readFileSync('wrangler.jsonc','utf8'));if(c.name!=='tic-tac-toe'||c.assets.directory!=='./dist/tic-tac-toe'||c.assets.not_found_handling!=='single-page-application')process.exit(1)"
 
   browser:
     name: Mobile browser game and legacy URL smoke test
