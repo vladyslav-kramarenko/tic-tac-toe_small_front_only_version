@@ -11,31 +11,22 @@ import { GameService } from '../../../features/game/game.service';
 export class GameFieldComponent implements OnInit {
   @Input() gameField$!: Observable<GameField>;
   @Input() playerSymbol$!: Observable<string>;
-  @Output() playersMove: EventEmitter<GameCell> = new EventEmitter<GameCell>();
+  @Input() locked = false;
+  @Output() playersMove = new EventEmitter<GameCell>();
 
   horizontalLine$!: Observable<string>;
   diagonalLine$!: Observable<string>;
   playersSymbol$!: Observable<string>;
 
-  constructor(
-    private gameService: GameService
-  ) { }
+  constructor(private gameService: GameService) {}
 
   ngOnInit(): void {
-    this.initPlayersSymbol();
-    this.initWinLine();
+    this.playersSymbol$ = this.gameService.playerSymbol$;
+    this.horizontalLine$ = this.gameService.horizontalLine$;
+    this.diagonalLine$ = this.gameService.diagonalLine$;
   }
 
   onCellHandler(cell: GameCell): void {
-    this.playersMove.emit(cell);
-  }
-
-  private initPlayersSymbol(): void {
-    this.playersSymbol$ = this.gameService.playerSymbol$;
-  }
-
-  private initWinLine(): void {
-    this.horizontalLine$ = this.gameService.horizontalLine$;
-    this.diagonalLine$ = this.gameService.diagonalLine$;
+    if (!this.locked && !cell.sign) this.playersMove.emit(cell);
   }
 }
