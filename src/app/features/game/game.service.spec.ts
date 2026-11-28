@@ -73,6 +73,8 @@ describe('GameService: turn order and lifecycle', () => {
     expect(latest.every(cell => !cell.sign)).toBeTrue();
     game.playerMove({ id: 0, sign: '' });
     expect(latest[0].sign).toBe('player1');
+    tick(500);
+    expect(latest.filter(cell => !!cell.sign).length).toBe(2);
   }));
 
   it('ignores out-of-range and stale coordinates', () => {
