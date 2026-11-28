@@ -202,3 +202,117 @@ button:focus-visible, a:focus-visible, input:focus-visible + .mark-face {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* GAME-FIRST MOBILE LAYOUT
+ * The board is the primary action: no hero or desktop settings before it. */
+.mobile-controls, .mobile-score { display: none; }
+
+@media (max-width: 710px) {
+  .site-header { height: 60px; padding: 0 16px; }
+  .brand-mark { width: 28px; height: 28px; gap: 2px; }
+  .brand-mark span { font-size: 12px; border-radius: 3px; }
+  .brand-name { font-size: 20px; }
+  #game-screen .page-shell { padding: 12px 14px 38px; }
+  #game-screen .intro { display: none; }
+  .play-layout { display: flex; flex-direction: column; gap: 0; }
+  .control-panel { display: none; }
+  .arena {
+    order: -1;
+    min-height: 0;
+    padding: 4px 2px 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .arena-heading { display: none; }
+
+  .mobile-controls {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+  }
+  .mobile-marks, .mobile-difficulties {
+    display: grid;
+    align-items: stretch;
+    height: 48px;
+    padding: 4px;
+    border: 1px solid #e6e5e1;
+    background: #eeede8;
+    border-radius: 13px;
+    gap: 3px;
+  }
+  .mobile-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobile-difficulties { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mobile-controls button {
+    min-width: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mobile-marks button { font-size: 27px; line-height: 1; }
+  .mobile-marks button[data-mark="X"] { color: var(--blue); }
+  .mobile-marks button[data-mark="O"] { color: var(--orange); }
+  .mobile-difficulties button { font-size: 12px; }
+  .mobile-controls button[aria-pressed="true"] {
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(36,40,69,.13);
+  }
+  .mobile-marks button[data-mark="X"][aria-pressed="true"] { color: var(--blue); }
+  .mobile-marks button[data-mark="O"][aria-pressed="true"] { color: var(--orange); }
+  .mobile-controls button:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+
+  .game-status-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 15px 0 13px;
+    min-height: 56px;
+    text-align: center;
+  }
+  .game-status-wrap h2 { font-size: 22px; }
+  .game-status-wrap p { display: none; }
+  .turn-light { margin-right: 0; width: 9px; height: 9px; vertical-align: initial; flex-shrink: 0; }
+
+  .board-wrap { padding: 0; }
+  .board {
+    width: min(100%, 350px, calc(100dvh - 265px));
+    gap: 7px;
+  }
+  .board button { border-radius: 12px; }
+  .board button span { font-size: clamp(40px, 14vw, 68px); }
+
+  .arena-footer { margin-top: 0; padding-top: 15px; gap: 12px; }
+  .arena-footnote { display: none; }
+  .mobile-score {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    color: var(--muted);
+  }
+  .mobile-score-item { display: flex; align-items: baseline; gap: 4px; font-size: 11px; }
+  .mobile-score-item strong { color: var(--ink); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .mobile-score-item:first-child strong { color: var(--blue); }
+  .reset-button { min-height: 42px; padding: 10px 13px; flex-shrink: 0; }
+
+  .how-to { margin-top: 40px; }
+  .how-to h2 { margin-top: 12px; }
+  .site-footer { padding-top: 20px; }
+}
+
+@media (max-width: 370px) {
+  #game-screen .page-shell { padding-left: 10px; padding-right: 10px; }
+  .mobile-controls { grid-template-columns: 88px minmax(0, 1fr); gap: 7px; }
+  .mobile-score { gap: 7px; }
+  .mobile-score-item { font-size: 10px; }
+  .mobile-score-item strong { font-size: 16px; }
+  .reset-button { padding: 10px 9px; font-size: 11px; }
+}
