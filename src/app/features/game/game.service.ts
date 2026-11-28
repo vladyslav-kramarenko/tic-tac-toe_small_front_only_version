@@ -1,195 +1,143 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, finalize, Observable, take, tap, timer } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { GameCell, GameField, GameResult, Sign } from '../../core/models/game.models';
 import { GameFieldStartState, GameResultInitValue, Player } from '../../app.config';
 import { LoaderService } from '../../core/components/loader/loader.service';
+import { Difficulty, isDraw, selectBotMove, winner, winningLine } from './game-ai';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class GameService {
-  private gameField$$: BehaviorSubject<GameField> = new BehaviorSubject(GameFieldStartState);
-  private playerSymbol$$: BehaviorSubject<string> = new BehaviorSubject('X');
-  private horizontalLine$$: BehaviorSubject<string> = new BehaviorSubject('');
-  private diagonalLine$$: BehaviorSubject<string> = new BehaviorSubject('');
-  private isEndGame$$: BehaviorSubject<boolean> = new BehaviorSubject(false);
-  private gameResult$$: BehaviorSubject<GameResult> = new BehaviorSubject(GameResultInitValue);
-  private isGameWithBot: boolean = false;
+  private gameField$$ = new BehaviorSubject<GameField>(this.freshBoard());
+  private playerSymbol$$ = new BehaviorSubject<string>('X');
+  private horizontalLine$$ = new BehaviorSubject<string>('');
+  private diagonalLine$$ = new BehaviorSubject<string>('');
+  private isEndGame$$ = new BehaviorSubject<boolean>(false);
+  private isBotThinking$$ = new BehaviorSubject<boolean>(false);
+  private gameResult$$ = new BehaviorSubject<GameResult>({ ...GameResultInitValue });
 
-  gameField$: Observable<GameField> = this.gameField$$.asObservable();
-  playerSymbol$: Observable<string> = this.playerSymbol$$.asObservable();
-  diagonalLine$: Observable<string> = this.diagonalLine$$.asObservable();
-  horizontalLine$: Observable<string> = this.horizontalLine$$.asObservable();
-  isEndGame$: Observable<boolean> = this.isEndGame$$.asObservable();
-  gameResult$: Observable<GameResult> = this.gameResult$$.asObservable();
+  readonly gameField$: Observable<GameField> = this.gameField$$.asObservable();
+  readonly playerSymbol$: Observable<string> = this.playerSymbol$$.asObservable();
+  readonly diagonalLine$: Observable<string> = this.diagonalLine$$.asObservable();
+  readonly horizontalLine$: Observable<string> = this.horizontalLine$$.asObservable();
+  readonly isEndGame$: Observable<boolean> = this.isEndGame$$.asObservable();
+  readonly isBotThinking$: Observable<boolean> = this.isBotThinking$$.asObservable();
+  readonly gameResult$: Observable<GameResult> = this.gameResult$$.asObservable();
+
   playerRole: Sign = '';
-  gameReloadTimerId!: ReturnType<typeof setTimeout>;
+  difficulty: Difficulty = 'medium';
+  private gameActive = false;
+  private botTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(
-    private loaderService: LoaderService
-  ) { }
+  constructor(private loaderService: LoaderService) {}
 
-  playerMove({id}: GameCell): void {
-    this.changePlayerSign(id, Player.player1);
-    this.afterPlayerMoveCheck();
-  }
-
-  changePlayerSymbol(symbol: string): void {
-    this.playerSymbol$$.next(symbol);
-  }
-
-  clearField(): void {
-    this.gameField$$.next(GameFieldStartState);
-    this.horizontalLine$$.next('');
-    this.diagonalLine$$.next('');
+  private freshBoard(): GameField {
+    return GameFieldStartState.map(cell => ({ ...cell }));
   }
 
   startGameWithRobot(): void {
-    this.isGameWithBot = true;
+    this.gameActive = true;
     this.playerRole = Player.player1;
+    this.playAgain();
+  }
+
+  changePlayerSymbol(symbol: string): void {
+    if (symbol === 'X' || symbol === 'O') this.playerSymbol$$.next(symbol);
+  }
+
+  setDifficulty(difficulty: Difficulty): void {
+    if (!['easy', 'medium', 'hard'].includes(difficulty)) return;
+    if (this.difficulty === difficulty) return;
+    this.difficulty = difficulty;
+    this.playAgain(); // Changing difficulty starts a fresh round.
+  }
+
+  playerMove({ id }: GameCell): void {
+    const board = this.gameField$$.value;
+    // Validate against CURRENT game state, not a possibly stale cell passed by the UI.
+    if (!this.gameActive || this.isBotThinking$$.value || this.isEndGame$$.value ||
+        !Number.isInteger(id) || id < 0 || id >= board.length || board[id].sign !== '') return;
+
+    this.placeMove(id, Player.player1);
+    if (this.finishIfNeeded()) return;
+
+    // Lock synchronously so even two taps in the same browser frame cannot both play.
+    this.isBotThinking$$.next(true);
+    this.loaderService.showLoader();
+    this.botTimer = setTimeout(() => this.completeBotTurn(), 500);
+  }
+
+  private completeBotTurn(): void {
+    this.botTimer = null;
+    if (!this.gameActive || !this.isBotThinking$$.value || this.isEndGame$$.value) return;
+
+    try {
+      const board = this.gameField$$.value.map(cell => cell.sign);
+      const move = selectBotMove(board, this.difficulty);
+      if (move !== null && this.gameField$$.value[move].sign === '') {
+        this.placeMove(move, Player.player2);
+      }
+      this.finishIfNeeded();
+    } finally {
+      this.isBotThinking$$.next(false);
+      this.loaderService.hideLoader();
+    }
+  }
+
+  private placeMove(id: number, player: Player): void {
+    const next = this.gameField$$.value.map(cell =>
+      cell.id === id ? { ...cell, sign: player } : { ...cell }
+    );
+    this.gameField$$.next(next);
+  }
+
+  private finishIfNeeded(): boolean {
+    const board = this.gameField$$.value.map(cell => cell.sign);
+    const winningPlayer = winner(board);
+    const draw = isDraw(board);
+    if (!winningPlayer && !draw) return false;
+
+    const result: GameResult = {
+      isP1Win: winningPlayer === Player.player1,
+      isP2Win: winningPlayer === Player.player2,
+      isDraw: draw
+    };
+    const line = winningLine(board);
+    if (line) this.markWinningLine(line);
+    this.gameResult$$.next(result);
+    this.isEndGame$$.next(true);
+    return true;
+  }
+
+  private markWinningLine(line: readonly [number, number, number]): void {
+    const key = line.join(',');
+    const horizontal: { [key: string]: string } = {
+      '0,1,2': 'line1', '3,4,5': 'line2', '6,7,8': 'line3',
+      '0,3,6': 'line6', '1,4,7': 'line7', '2,5,8': 'line8'
+    };
+    if (horizontal[key]) this.horizontalLine$$.next(horizontal[key]);
+    else this.diagonalLine$$.next(key === '0,4,8' ? 'line4' : 'line5');
+  }
+
+  private cancelBotTurn(): void {
+    if (this.botTimer !== null) {
+      clearTimeout(this.botTimer);
+      this.botTimer = null;
+    }
+    this.isBotThinking$$.next(false);
+    this.loaderService.hideLoader();
   }
 
   playAgain(): void {
-    this.clearField();
-    this.resetGameResult();
-    this.removeOverlay();
-  }
-
-  private stopGameWithRobot(): void {
-    this.isGameWithBot = false;
-  }
-
-  private resetGameResult(): void {
-    this.gameResult$$.next(GameResultInitValue);
-  }
-
-  private removeOverlay(): void {
+    this.cancelBotTurn();
+    this.gameField$$.next(this.freshBoard());
+    this.horizontalLine$$.next('');
+    this.diagonalLine$$.next('');
+    this.gameResult$$.next({ ...GameResultInitValue });
     this.isEndGame$$.next(false);
   }
 
-  private afterPlayerMoveCheck(): void {
-    const isPlayerWon = this.checkIsPlayerWon(Player.player1);
-    const isDraw = this.isGameDraw();
-    this.gameResult();
-    if (!isPlayerWon && !isDraw) {
-      this.botMove();
-    }
-    else {
-      this.stopGameWithRobot();
-    }
-  }
-  private changePlayerSign(id: number, player: Player): void {
-    let changedCell = this.getCellById(id);
-    changedCell.sign = player;
-    const refreshedField = structuredClone(this.gameField$$.value);
-    refreshedField.splice(changedCell.id, 1, changedCell);
-    this.gameField$$.next(refreshedField)
-  }
-
-  private botMove(): void {
-    const chosenCell = this.chooseCell();
-    this.loaderService.showLoader();
-    timer(500).pipe(
-      tap(() => this.changePlayerSign(chosenCell.id, Player.player2)),
-      take(1),
-      finalize(() => {
-        this.loaderService.hideLoader();
-        this.gameResult();
-      })
-    ).subscribe()
-  }
-
-  private chooseCell(): GameCell {
-    let cell;
-    while (!cell) {
-      const cellId = this.getRandomCellId()
-      let changedCell = this.getCellById(cellId);
-      if (!changedCell.sign) {
-        cell = changedCell;
-      }
-    }
-    return cell;
-  }
-
-  private getCellById(cellId: number): GameCell {
-    return this.copyStartField().find(({id}) => cellId === id)!;
-  }
-
-  private copyStartField(): GameField {
-    return structuredClone(this.gameField$$.value)
-  }
-
-  private getRandomCellId(): number {
-    return Math.floor(Math.random() * 9);
-  }
-
-  private isGameDraw(): boolean {
-    return !this.checkIsPlayerWon(Player.player1)
-      && !this.checkIsPlayerWon(Player.player2)
-      && this.gameField$$.value.every(({sign}) => Boolean(sign))
-  }
-
-  private isEndGame(gameResult: GameResult) {
-    const isEndGame = Object.values(gameResult).some(item => !!item);
-    this.isEndGame$$.next(isEndGame);
-    if (isEndGame) {
-      this.gameReloadTimerId = setTimeout(() => {
-        this.playAgain();
-      }, 3000)
-    }
-  }
-
-  private gameResult() {
-    const gameResult: GameResult = {
-      isP1Win: this.checkIsPlayerWon(Player.player1),
-      isP2Win: this.checkIsPlayerWon(Player.player2),
-      isDraw: this.isGameDraw()
-    }
-    this.isEndGame(gameResult);
-    this.gameResult$$.next(gameResult);
-  }
-
-  private checkIsPlayerWon(player: Sign): boolean {
-    if (this.checkCells(0,1,2, player)) {
-      this.horizontalLine$$.next('line1');
-      return true;
-    }
-    if (this.checkCells(3,4,5, player)) {
-      this.horizontalLine$$.next('line2');
-      return true;
-    }
-    if (this.checkCells(6,7,8, player)) {
-      this.horizontalLine$$.next('line3');
-      return true;
-    }
-    if (this.checkCells(0,4,8, player)) {
-      this.diagonalLine$$.next('line4');
-      return true;
-    }
-    if (this.checkCells(2,4,6, player)) {
-      this.diagonalLine$$.next('line5');
-      return true;
-    }
-    if (this.checkCells(0,3,6, player)) {
-      this.horizontalLine$$.next('line6');
-      return true;
-    }
-    if (this.checkCells(1,4,7, player)) {
-      this.horizontalLine$$.next('line7');
-      return true;
-    }
-    if (this.checkCells(2,5,8, player)) {
-      this.horizontalLine$$.next('line8');
-      return true;
-    }
-    return false;
-  }
-
-  private checkCells(i1: number, i2: number, i3: number, player: Sign): boolean {
-    const { value } = this.gameField$$
-    return value[i1].sign.includes(player)
-      && value[i2].sign.includes(player)
-      && value[i3].sign.includes(player);
+  stopGame(): void {
+    this.gameActive = false;
+    this.playAgain();
   }
 }
-
