@@ -1,11 +1,10 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ButtonName, RouterLinks } from '../../../../app.config';
 import { GameService } from '../../game.service';
+import { Difficulty } from '../../game-ai';
 import { Observable } from 'rxjs';
 import { GameCell, GameField, GameResult, Sign } from '../../../../core/models/game.models';
 import { CanComponentDeactivate } from '../../../../core/models/can-component-deactivate.interface';
-import { MatDialog} from '@angular/material/dialog';
-import { DialogWindowService } from '../../../dialog-window/dialog-window.service';
 
 @Component({
   selector: 'app-bot-game',
@@ -13,52 +12,38 @@ import { DialogWindowService } from '../../../dialog-window/dialog-window.servic
   styleUrls: ['./bot-game.component.scss']
 })
 export class BotGameComponent implements OnInit, CanComponentDeactivate, OnDestroy {
-  readonly buttonName: typeof ButtonName = ButtonName;
-  readonly routerLinks: typeof RouterLinks = RouterLinks;
+  readonly buttonName = ButtonName;
+  readonly routerLinks = RouterLinks;
   readonly linkForBackButton = ['/', RouterLinks.gameRoom, RouterLinks.start];
 
   gameField$!: Observable<GameField>;
   playerSymbol$!: Observable<string>;
   isEndGame$!: Observable<boolean>;
+  isBotThinking$!: Observable<boolean>;
   gameResult$!: Observable<GameResult>;
   playerRole: Sign = '';
+  difficulty: Difficulty = 'medium';
 
-  constructor(
-    private gameService: GameService,
-    private dialog: MatDialog,
-    private dialogService: DialogWindowService
-  ) { }
+  constructor(private gameService: GameService) {}
 
   ngOnInit(): void {
     this.gameService.startGameWithRobot();
-    this.initGameField();
-    this.initPlayerSymbol();
-    this.prepareModalService();
-    this.gameResult();
-  }
-
-  ngOnDestroy(): void {
-    this.gameService.playAgain();
+    this.gameField$ = this.gameService.gameField$;
+    this.playerSymbol$ = this.gameService.playerSymbol$;
+    this.isEndGame$ = this.gameService.isEndGame$;
+    this.isBotThinking$ = this.gameService.isBotThinking$;
+    this.gameResult$ = this.gameService.gameResult$;
+    this.playerRole = this.gameService.playerRole;
+    this.difficulty = this.gameService.difficulty;
   }
 
   onCellHandler(cell: GameCell): void {
-    if (cell.sign) {
-      return;
-    }
     this.gameService.playerMove(cell);
   }
 
-  canDeactivate(): Observable<boolean> | boolean {
-    // let dialogRef!: MatDialogRef<any>;
-    // const isRedirected = this.dialogService.isRedirectToSignUp || this.dialogService.isRedirectToSignIn;
-    // if (!isRedirected) {
-    //   dialogRef = this.dialog.open(SaveScoreComponent, {
-    //     hasBackdrop: false
-    //   });
-    // }
-    clearTimeout(this.gameService.gameReloadTimerId);
-    // return isRedirected ? isRedirected : dialogRef.afterClosed();
-    return true;
+  onDifficultyChange(next: Difficulty): void {
+    this.gameService.setDifficulty(next);
+    this.difficulty = this.gameService.difficulty;
   }
 
   onPreferredSymbol(symbol: string): void {
@@ -69,22 +54,12 @@ export class BotGameComponent implements OnInit, CanComponentDeactivate, OnDestr
     this.gameService.playAgain();
   }
 
-  private prepareModalService(): void {
-    this.dialogService.isRedirectToSignUp = false;
-    this.dialogService.isRedirectToSignIn = false;
+  canDeactivate(): boolean {
+    this.gameService.stopGame();
+    return true;
   }
 
-  private initGameField(): void {
-    this.gameField$ = this.gameService.gameField$;
-  }
-
-  private initPlayerSymbol(): void {
-    this.playerSymbol$ = this.gameService.playerSymbol$;
-  }
-
-  private gameResult(): void {
-    this.isEndGame$ = this.gameService.isEndGame$;
-    this.gameResult$ = this.gameService.gameResult$;
-    this.playerRole = this.gameService.playerRole;
+  ngOnDestroy(): void {
+    this.gameService.stopGame();
   }
 }
