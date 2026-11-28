@@ -1,8 +1,7 @@
-<div class="cell__wrapper" (click)="onCellClickHandler()">
-  <img
-    *ngIf="cell.sign"
-    [attr.src]="cell.sign | setCellIcon: (playerSymbol$ | async)!"
-    alt="game cell"
-    class="cell"
-  >
-</div>
+<button type="button" class="cell__wrapper"
+  [disabled]="locked || !!cell.sign" (click)="onCellClickHandler()"
+  [attr.aria-label]="'Row ' + (1 + (cell.id / 3 | number:'1.0-0')) + ', column ' + (1 + cell.id % 3) +
+    (cell.sign ? ', occupied' : ', empty')">
+  <img *ngIf="cell.sign" [attr.src]="cell.sign | setCellIcon: (playerSymbol$ | async)!"
+    alt="" class="cell">
+</button>
